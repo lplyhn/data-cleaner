@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>数据清洗机</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Word 清洗工作台</p>
+          <h1>数据清洗机</h1>
+        </div>
+        <div class="status-strip">
+          <span id="doctorStatus" class="status-dot">检查中</span>
+          <span id="fileCount">0 个文件</span>
+        </div>
+        <nav class="view-nav" aria-label="页面导航">
+          <button id="workspaceTab" type="button" class="nav-button active" data-view="workspace">清洗工作台</button>
+          <button id="aiConfigTab" type="button" class="nav-button" data-view="ai-config">AI 配置</button>
+        </nav>
+      </header>
+
+      <section id="workspaceView" class="page-view active">
+        <section class="workspace">
+          <form id="cleanForm" class="panel import-panel">
+            <label id="dropZone" class="drop-zone">
+              <input id="fileInput" name="files" type="file" accept=".docx,.pdf,.pptx" multiple />
+              <span class="drop-icon">DOC</span>
+              <strong>导入 Word / PDF / PPT 文件</strong>
+              <small>拖拽到这里，或点击选择多个 .docx / .pdf / .pptx</small>
+            </label>
+
+            <div class="file-list" aria-live="polite">
+              <div class="list-head">
+                <span>待处理文件</span>
+                <button id="clearFiles" type="button" class="ghost-button">清空</button>
+              </div>
+              <ul id="files"></ul>
+            </div>
+
+            <div class="preview-panel">
+              <div class="list-head">
+                <span>原文件预览</span>
+                <button id="clearPreview" type="button" class="ghost-button">关闭</button>
+              </div>
+              <div id="previewMeta" class="preview-meta">选择文件后点击“预览”。</div>
+              <div id="previewBody" class="preview-body">
+                <div class="preview-empty">暂无预览</div>
+              </div>
+            </div>
+          </form>
+
+          <aside class="panel settings-panel">
+            <div class="section-title">
+              <h2>处理设置</h2>
+              <button id="processButton" type="button" class="primary-button">开始清洗</button>
+            </div>
+
+            <div class="controls">
+              <label>
+                <span>字体</span>
+                <input id="font" value="宋体" />
+              </label>
+              <label>
+                <span>字号</span>
+                <input id="fontSize" type="number" value="12" min="8" max="72" step="0.5" />
+              </label>
+              <label>
+                <span>行间距</span>
+                <input id="lineSpacing" type="number" value="1.5" min="1" max="3" step="0.1" />
+              </label>
+              <label>
+                <span>字间距</span>
+                <input id="charSpacing" type="number" value="0" step="1" />
+              </label>
+              <label>
+                <span>段前</span>
+                <input id="spaceBefore" type="number" value="0" min="0" step="1" />
+              </label>
+              <label>
+                <span>段后</span>
+                <input id="spaceAfter" type="number" value="0" min="0" step="1" />
+              </label>
+            </div>
+
+            <div class="toggles">
+              <label class="switch-row">
+                <input id="width" type="checkbox" checked />
+                <span>全角英数与空格转半角</span>
+              </label>
+              <label class="switch-row">
+                <input id="verify" type="checkbox" checked />
+                <span>转换后逐行文本校验</span>
+              </label>
+              <label class="switch-row">
+                <input id="ai" type="checkbox" />
+                <span>启用 AI 校对</span>
+              </label>
+              <label class="switch-row">
+                <input id="ocr" type="checkbox" />
+                <span>识别图片中的文字</span>
+              </label>
+            </div>
+
+            <div class="ai-summary">
+              <span>当前模型</span>
+              <strong id="activeModel">读取中</strong>
+              <span>当前地址</span>
+              <strong id="activeBaseUrl">读取中</strong>
+              <span>接口类型</span>
+              <strong id="activeApiMode">读取中</strong>
+            </div>
+          </aside>
+        </section>
+
+        <section class="panel result-panel">
+          <div class="section-title">
+            <h2>导出结果</h2>
+            <a id="downloadAll" class="secondary-button disabled" href="#" download>打包导出</a>
+          </div>
+          <div id="message" class="message" role="status">等待导入文件。</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>文件</th>
+                  <th>状态</th>
+                  <th>校对</th>
+                  <th>校验</th>
+                  <th>导出</th>
+                </tr>
+              </thead>
+              <tbody id="results"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="aiConfigView" class="page-view">
+        <section class="panel config-panel">
+          <div class="section-title">
+            <h2>AI 模型配置</h2>
+            <button id="saveAISettings" type="button" class="primary-button">保存配置</button>
+          </div>
+
+          <div class="config-grid">
+            <div class="config-card">
+              <span>API Key 状态</span>
+              <strong id="apiKeyStatus">检查中</strong>
+            </div>
+            <div class="config-card">
+              <span>来源</span>
+              <strong id="apiKeySource">-</strong>
+            </div>
+            <div class="config-card">
+              <span>当前模型</span>
+              <strong id="configModelLabel">-</strong>
+            </div>
+            <div class="config-card">
+              <span>当前地址</span>
+              <strong id="configBaseUrlLabel">-</strong>
+            </div>
+            <div class="config-card">
+              <span>接口类型</span>
+              <strong id="configApiModeLabel">-</strong>
+            </div>
+          </div>
+
+          <div class="settings-form">
+            <label>
+              <span>模型名称</span>
+              <input id="settingsModel" placeholder="例如 gpt-4o-mini" />
+            </label>
+            <label>
+              <span>Base URL</span>
+              <input id="settingsBaseUrl" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label>
+              <span>接口类型</span>
+              <select id="settingsApiMode">
+                <option value="auto">自动</option>
+                <option value="responses">Responses API</option>
+                <option value="chat_completions">Chat Completions</option>
+              </select>
+            </label>
+            <label>
+              <span>OpenAI API Key</span>
+              <input id="settingsApiKey" type="password" autocomplete="off" placeholder="留空表示不修改现有 Key" />
+            </label>
+            <label class="switch-row">
+              <input id="clearApiKey" type="checkbox" />
+              <span>清除已保存的 API Key</span>
+            </label>
+          </div>
+
+          <div id="settingsMessage" class="message" role="status">配置会保存到本机，只在本地网站中使用。</div>
+        </section>
+      </section>
+    </main>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
